@@ -1,0 +1,13 @@
+# Database, API and dashboard (Phases 5-6). The Docker images use only this file.
+pydantic>=2.7
+PyYAML>=6.0
+SQLAlchemy>=2.0.30
+psycopg[binary]>=3.2
+alembic>=1.13
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9        # login form
+PyJWT>=2.8
+streamlit>=1.40
+requests>=2.32
+httpx>=0.27                    # API tests

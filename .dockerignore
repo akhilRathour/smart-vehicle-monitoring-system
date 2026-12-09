@@ -1,0 +1,10 @@
+*
+!requirements-web.txt
+!alembic.ini
+!alembic
+!api
+!dashboard
+!db
+!pipeline
+!ocr
+**/__pycache__

@@ -1,0 +1,53 @@
+# Where the plate datasets come from. Used by: python -m training.prepare_data
+#
+# format     coco | voc | yolo (a YOLO export; an optional plates.csv adds the plate text)
+# detection  how the plate detector uses it: split (train/val/test) | train (train/val) | test | none
+# ocr        how plate reading uses it:      split | test | none  (needs plate text)
+#
+# A source whose folder does not exist is skipped, so my_gate can stay listed until you have footage.
+
+sources:
+  npds:
+    path: data/raw/npds
+    format: coco
+    detection: train            # not for testing: it repeats the same cars under different file names
+    ocr: none                   # no plate text
+    augmented_copies: 2         # ships up to 9 rotated/flipped copies per photo; keep the 2 most upright
+
+  indian_vehicles:
+    path: data/raw/indian_vehicles
+    format: voc
+    detection: split
+    ocr: split
+    # Two cars have misspelt labels, which put the same car in train and test.
+    ignore_plates: [MH01CV6333, MH01CY6333, ME02EE4077]
+
+  witvix_trucks:                # real yard gates, 43% at night: the closest match to a building gate
+    path: data/raw/witvix_trucks
+    format: yolo
+    detection: test             # never trained on, so it shows how the detector copes with new places
+    ocr: split                  # nearly all real two-line plates come from here
+
+  my_gate:                      # your own footage, see README
+    path: data/raw/my_gate
+    format: yolo
+    detection: test
+    ocr: test
+
+synthetic:                      # added to OCR training only
+  bharat_single_line: 900
+  bharat_two_line: 300
+  standard_two_line: 1400
+  standard_single_line: 600
+
+plate_detector:
+  base_weights: models/yolo26n.pt
+  epochs: 50
+  image_size: 640
+  batch: 16
+
+plate_reader:
+  base_weights: microsoft/trocr-small-printed
+  epochs: 20
+  batch: 16
+  learning_rate: 5.0e-5

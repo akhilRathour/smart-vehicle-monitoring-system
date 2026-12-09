@@ -1,0 +1,14 @@
+.venv/
+.venv-ocr-baselines/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+# Local datasets, model weights and generated artifacts.
+data/
+models/
+outputs/
+runs/

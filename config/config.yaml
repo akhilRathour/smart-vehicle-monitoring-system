@@ -1,0 +1,95 @@
+# Paths are relative to the project root.
+
+cameras:
+  gate1:
+    # A video file, a webcam index (0), or an RTSP URL.
+    # Keep passwords out of this file: "rtsp://user:${GATE1_PASSWORD}@192.168.1.10/stream"
+    source: data/videos/bangalore_junction_02.ogg
+    # Only look for plates in this part of the frame: [left, top, right, bottom], from 0 to 1.
+    # Set it to your lane to ignore parked cars and see small plates better.
+    plate_region: [0, 0, 1, 1]
+
+  archive_gate:             # stand-in gate clip from the external test videos
+    source: "${ARCHIVE_GATE_SOURCE:-data/videos/archive_gate.mp4}"
+    max_frames: 780                 # keep the gate footage and skip the video's end card
+    mask:                           # [left, top, right, bottom], blacked out before detection
+      - [0, 0, 0.21, 0.19]          # the plate text the video shows in its top-left corner
+    gate:
+      line: [[0, 0.62], [1, 0.62]]   # [x, y] ends of the line, as fractions of the frame
+      inside: [0.5, 0.95]            # a point on the building side: crossing towards it is an ENTRY
+      anchor: bottom                 # bottom of the vehicle box (where it meets the ground) or centroid
+      # polygon: [[0.1, 0.5], [0.9, 0.5], [1, 1], [0, 1]]   # or an inside area instead of line + inside
+
+  roadside_test:            # downloaded test clip: roadside phone video, traffic comes towards the camera
+    source: "${ROADSIDE_TEST_SOURCE:-data/videos/roadside_test.mp4}"
+    gate:
+      line: [[0, 0.72], [1, 0.72]]
+      inside: [0.5, 0.95]            # towards the camera counts as ENTRY
+      anchor: bottom
+
+tracker:
+  type: bytetrack           # bytetrack (fixed camera) | botsort (moving camera, slower)
+  low_confidence: 0.1       # weaker detections can continue an existing track, not start one
+  lost_seconds: 1.5         # how long a hidden vehicle keeps its ID
+
+detector:
+  active: yolo26s-coco      # which entry under `models` to use
+  device: auto              # auto | cpu | cuda:0
+  confidence: 0.35          # needed to start tracking a vehicle
+  image_size: 640
+
+  # class_map translates each model's own class names into our vehicle types.
+  # Classes that are not listed (person, dog, ...) are ignored.
+  models:
+    yolo26s-coco:
+      weights: models/yolo26s.pt
+      class_map: {car: car, motorcycle: bike, bus: bus, truck: truck}   # COCO has no auto-rickshaw
+
+    yolo26n-coco:           # smaller and faster, for CPU
+      weights: models/yolo26n.pt
+      class_map: {car: car, motorcycle: bike, bus: bus, truck: truck}
+
+    yolo11s-uvh26:          # trained on Indian traffic by IISc; knows auto-rickshaws
+      weights: models/yolo11s_uvh26.pt
+      class_map:
+        Hatchback: car
+        Sedan: car
+        SUV: car
+        MUV: car
+        Van: car
+        Bus: bus
+        Mini-bus: bus
+        tempo-traveller: bus
+        Truck: truck
+        LCV: truck
+        Three-wheeler: auto-rickshaw
+        Two-wheeler: bike
+
+plate_detector:             # remove this section to turn plate detection off
+  weights: models/plate_yolo26n.pt
+  image_size: 640
+  min_vehicle_width: 80     # pixels; no close-up search on smaller vehicles
+  # Boxes that fail any of these are dropped before tracking and plate reading.
+  confidence: 0.4
+  min_width: 60             # pixels; narrower plates are unreadable
+  single_line_ratio: [2.4, 6.0]   # width / height
+  two_line_ratio: [0.8, 2.4]
+
+plate_reader:               # remove this section to turn plate reading off
+  weights: models/trocr_plates
+  every_frames: 5           # how often each plate is read
+  stable_reads: 3           # stop reading a plate once the vote over its readings is unchanged this many times
+  stable_confidence: 0.9    # ...and at least this confident
+  min_confidence: 0.5       # drop plates never read with this confidence, as junk
+
+events:
+  log: data/events.jsonl    # used when there is no database, or it is down
+  snapshots: data/snapshots # plate and vehicle crops for each event
+  live: data/live           # latest annotated frame per camera, for the dashboard
+  fuzzy_max_distance: 1     # an EXIT may match an ENTRY whose plate differs by this many characters
+
+database:                   # remove this section to only write events.log
+  # Values come from .env (see .env.example). Inside Docker Compose, DB_HOST is "db".
+  url: postgresql+psycopg://svms:${POSTGRES_PASSWORD:-}@${DB_HOST:-localhost}:5432/svms
+  review_below: 0.8         # events with a less confident plate, or none, need review
+  retention_days: 30        # events and snapshots older than this are deleted

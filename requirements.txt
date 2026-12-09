@@ -1,0 +1,10 @@
+# Install torch first, from the index that matches your hardware (see README).
+ultralytics>=8.4,<8.5
+opencv-python>=4.10
+pydantic>=2.7
+PyYAML>=6.0
+transformers>=5.0
+sentencepiece>=0.2             # TrOCR training only
+protobuf>=5.0                  # TrOCR training only
+pytest>=8.0
+-r requirements-web.txt
